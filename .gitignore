@@ -1,0 +1,42 @@
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+mobile/android/local.properties
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/ios/Flutter/Flutter.framework
+mobile/ios/Flutter/Flutter.podspec
+
+# Env
+.env
+.env.local
+*.env.local
+backend/.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+.docker/
+postgres-data/
+redis-data/
+minio-data/
+
+# Secrets
+*.pem
+*.key
+secrets/
