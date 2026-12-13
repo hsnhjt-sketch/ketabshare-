@@ -60,7 +60,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid provisioning credentials');
     }
     const existing = await this.prisma.user.findUnique({ where: { username: dto.username } });
-    if (existing) throw new ConflictException('Employee account already exists');
+    if (existing) throw new ConflictException('Username already exists');
     const passwordHash = await hash(dto.initialPassword, 12);
     const user = await this.prisma.user.create({
       data: {
@@ -72,7 +72,7 @@ export class AuthService {
       },
       select: { id: true, username: true, displayName: true, mustChangePassword: true },
     });
-    return { message: 'Account created. Deliver the initial password to the employee securely.', user };
+    return { message: 'Account created. Deliver the initial password to the user securely.', user };
   }
 
   async changePassword(userId: string, currentPassword: string, newPassword: string) {
