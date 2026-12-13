@@ -25,9 +25,9 @@ export class AuthService {
       .digest('hex');
   }
 
-  private async issueTokens(userId: string, employeeCode: string) {
+  private async issueTokens(userId: string, username: string) {
     const accessToken = await this.jwt.signAsync(
-      { sub: userId, employeeCode, tokenType: 'access' },
+      { sub: userId, username, tokenType: 'access' },
       { secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'), expiresIn: this.config.get<string>('JWT_ACCESS_EXPIRES_IN', '15m') as never },
     );
     const refreshToken = await this.jwt.signAsync(
@@ -38,14 +38,14 @@ export class AuthService {
     return { accessToken, refreshToken, tokenType: 'Bearer' };
   }
 
-  async login(employeeCode: string, password: string) {
-    const user = await this.prisma.user.findUnique({ where: { employeeCode } });
+  async login(username: string, password: string) {
+    const user = await this.prisma.user.findUnique({ where: { username } });
     if (!user || !user.passwordHash || user.status !== 'ACTIVE') {
-      throw new UnauthorizedException('Invalid employee code or password');
+      throw new UnauthorizedException('Invalid username or password');
     }
     const valid = await compare(password, user.passwordHash);
-    if (!valid) throw new UnauthorizedException('Invalid employee code or password');
-    const tokens = await this.issueTokens(user.id, user.employeeCode);
+    if (!valid) throw new UnauthorizedException('Invalid username or password');
+    const tokens = await this.issueTokens(user.id, user.username);
     return { ...tokens, mustChangePassword: user.mustChangePassword };
   }
 
@@ -59,18 +59,18 @@ export class AuthService {
     if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
       throw new UnauthorizedException('Invalid provisioning credentials');
     }
-    const existing = await this.prisma.user.findUnique({ where: { employeeCode: dto.employeeCode } });
+    const existing = await this.prisma.user.findUnique({ where: { username: dto.username } });
     if (existing) throw new ConflictException('Employee account already exists');
     const passwordHash = await hash(dto.initialPassword, 12);
     const user = await this.prisma.user.create({
       data: {
-        employeeCode: dto.employeeCode,
+        username: dto.username,
         displayName: dto.displayName,
         phone: dto.phone,
         passwordHash,
         mustChangePassword: true,
       },
-      select: { id: true, employeeCode: true, displayName: true, mustChangePassword: true },
+      select: { id: true, username: true, displayName: true, mustChangePassword: true },
     });
     return { message: 'Account created. Deliver the initial password to the employee securely.', user };
   }
@@ -100,7 +100,7 @@ export class AuthService {
       const stored = Buffer.from(user.refreshTokenHash, 'hex');
       const supplied = Buffer.from(this.digest(refreshToken), 'hex');
       if (stored.length !== supplied.length || !timingSafeEqual(stored, supplied)) throw new Error('Invalid session');
-      return this.issueTokens(user.id, user.employeeCode);
+      return this.issueTokens(user.id, user.username);
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
@@ -114,7 +114,7 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, employeeCode: true, displayName: true, phone: true, status: true, mustChangePassword: true, createdAt: true },
+      select: { id: true, username: true, displayName: true, phone: true, status: true, mustChangePassword: true, createdAt: true },
     });
     if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException();
     return user;
