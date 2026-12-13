@@ -1,4 +1,4 @@
-import { Injectable, TooManyRequestsException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException, TooManyRequestsException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomInt, timingSafeEqual } from 'crypto';
@@ -19,6 +19,9 @@ export class AuthService {
   }
 
   async requestOtp(phone: string) {
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      throw new ServiceUnavailableException('SMS delivery is not configured yet');
+    }
     const now = new Date();
     const recent = await this.prisma.otpChallenge.count({
       where: { phone, createdAt: { gte: new Date(now.getTime() - 10 * 60_000) } },
@@ -39,9 +42,6 @@ export class AuthService {
       },
     });
 
-    if (this.config.get<string>('NODE_ENV') === 'production') {
-      throw new Error('SMS provider integration is not configured');
-    }
     return { message: 'Verification code created for development.', devCode: code, expiresIn: ttl };
   }
 
