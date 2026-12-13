@@ -2,12 +2,12 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, "dev/**"]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, "dev/**"]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -40,8 +40,12 @@ jobs:
         with:
           node-version: "22"
 
-      # Use npm install until the initial lockfile is committed.
+      # npm install is temporary until package-lock.json is committed.
       - run: npm install
+      - run: npm run db:generate
+      - run: npm run db:validate
+        env:
+          DATABASE_URL: postgresql://ketabshare:ketabshare_dev@localhost:5432/ketabshare_test
       - run: npm run lint
       - run: npm run build
       - run: npm test -- --passWithNoTests --runInBand
