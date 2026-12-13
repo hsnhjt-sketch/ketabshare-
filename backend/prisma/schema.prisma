@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ListingType {
+  GIFT
+  LEND
+  SALE
+}
+
+enum BookCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  ACCEPTABLE
+}
+
+enum ListingStatus {
+  DRAFT
+  ACTIVE
+  RESERVED
+  COMPLETED
+  ARCHIVED
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum LoanStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+  DISPUTED
+}
+
+enum VerificationType {
+  PHONE
+  IDENTITY
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+
+model User {
+  id              String         @id @default(cuid())
+  phone           String         @unique
+  displayName     String?
+  avatarUrl       String?
+  bio             String?
+  province        String?
+  city            String?
+  status          UserStatus     @default(ACTIVE)
+  listings        Listing[]
+  sentRequests    ListingRequest[] @relation("RequestSender")
+  receivedLoans   Loan[]          @relation("LoanBorrower")
+  providedLoans   Loan[]          @relation("LoanLender")
+  verifications   Verification[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([province, city])
+  @@index([status])
+}
+
+model Book {
+  id             String     @id @default(cuid())
+  isbn           String?    @unique
+  title          String
+  subtitle       String?
+  authorName     String?
+  publisher      String?
+  publishedYear  Int?
+  language       String     @default("fa")
+  description    String?
+  coverUrl       String?
+  categoryId     String?
+  category       Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  listings       Listing[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([title])
+  @@index([authorName])
+  @@index([categoryId])
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  slug      String     @unique
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  books     Book[]
+  createdAt DateTime   @default(now())
+
+  @@index([parentId])
+}
+
+model Listing {
+  id             String        @id @default(cuid())
+  ownerId        String
+  bookId         String
+  type           ListingType
+  condition      BookCondition @default(GOOD)
+  status         ListingStatus @default(DRAFT)
+  description    String?
+  price          Decimal?      @db.Decimal(12, 2)
+  province       String?
+  city           String?
+  availableFrom  DateTime?
+  expiresAt      DateTime?
+  owner          User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  book           Book          @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  requests       ListingRequest[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([ownerId, status])
+  @@index([bookId, status])
+  @@index([type, status, province, city])
+}
+
+model ListingRequest {
+  id          String        @id @default(cuid())
+  listingId   String
+  requesterId String
+  status      RequestStatus @default(PENDING)
+  message     String?
+  requestedTo DateTime?
+  listing     Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  requester   User          @relation("RequestSender", fields: [requesterId], references: [id], onDelete: Cascade)
+  loan        Loan?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([listingId, requesterId])
+  @@index([requesterId, status])
+  @@index([listingId, status])
+}
+
+model Loan {
+  id          String        @id @default(cuid())
+  requestId   String        @unique
+  lenderId    String
+  borrowerId  String
+  status      LoanStatus    @default(ACTIVE)
+  startsAt    DateTime      @default(now())
+  dueAt       DateTime?
+  returnedAt  DateTime?
+  request     ListingRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  lender      User          @relation("LoanLender", fields: [lenderId], references: [id], onDelete: Restrict)
+  borrower    User          @relation("LoanBorrower", fields: [borrowerId], references: [id], onDelete: Restrict)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([lenderId, status])
+  @@index([borrowerId, status])
+  @@index([dueAt, status])
+}
+
+model Verification {
+  id          String             @id @default(cuid())
+  userId      String
+  type        VerificationType
+  status      VerificationStatus @default(PENDING)
+  provider    String?
+  reference   String?
+  verifiedAt  DateTime?
+  metadata    Json?
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([userId, type, status])
+}
