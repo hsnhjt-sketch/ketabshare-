@@ -63,7 +63,11 @@ enum VerificationStatus {
 
 model User {
   id              String         @id @default(cuid())
-  phone           String         @unique
+  employeeCode    String         @unique
+  phone           String?        @unique
+  passwordHash    String?
+  mustChangePassword Boolean     @default(true)
+  refreshTokenHash String?
   displayName     String?
   avatarUrl       String?
   bio             String?
