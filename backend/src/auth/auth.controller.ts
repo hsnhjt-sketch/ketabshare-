@@ -14,14 +14,14 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
-  @ApiOperation({ summary: 'Sign in with employee code and password' })
+  @ApiOperation({ summary: 'Sign in with username and password' })
   login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.employeeCode, dto.password);
+    return this.authService.login(dto.username, dto.password);
   }
 
   @Post('provision')
   @ApiHeader({ name: 'x-account-provisioning-key', required: true })
-  @ApiOperation({ summary: 'Create an account for manual credential handover by Security or IT' })
+  @ApiOperation({ summary: 'Create a user account with a manually assigned username and password' })
   provision(@Body() dto: ProvisionUserDto, @Headers('x-account-provisioning-key') key?: string) {
     return this.authService.provisionUser(dto, key);
   }
