@@ -75,6 +75,8 @@ model User {
   receivedLoans   Loan[]          @relation("LoanBorrower")
   providedLoans   Loan[]          @relation("LoanLender")
   verifications   Verification[]
+  otpChallenges   OtpChallenge[]
+  refreshTokenHash String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
@@ -193,4 +195,17 @@ model Verification {
   updatedAt   DateTime           @updatedAt
 
   @@index([userId, type, status])
+}
+
+model OtpChallenge {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([phone, createdAt])
+  @@index([phone, consumedAt, expiresAt])
 }
