@@ -2,10 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional, IsString, Matches, MinLength } from 'class-validator';
 
 export class ProvisionUserDto {
-  @ApiProperty({ example: '00123456' })
+  @ApiProperty({ example: 'ketabuser' })
   @IsString()
-  @Matches(/^[0-9A-Za-z-]{3,32}$/)
-  employeeCode!: string;
+  @Matches(/^[A-Za-z0-9._-]{3,32}$/)
+  username!: string;
 
   @ApiProperty()
   @IsString()
