@@ -39,13 +39,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-      # Use npm install until the initial lockfile is committed.
       - run: npm install
+      - run: npx prisma validate
+        env:
+          DATABASE_URL: postgresql://ketabshare:ketabshare_dev@localhost:5432/ketabshare_test?schema=public
+      - run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://ketabshare:ketabshare_dev@localhost:5432/ketabshare_test?schema=public
       - run: npm run lint
       - run: npm run build
       - run: npm test -- --passWithNoTests --runInBand
         env:
-          DATABASE_URL: postgresql://ketabshare:ketabshare_dev@localhost:5432/ketabshare_test
+          DATABASE_URL: postgresql://ketabshare:ketabshare_dev@localhost:5432/ketabshare_test?schema=public
           JWT_ACCESS_SECRET: test-access-secret
           JWT_REFRESH_SECRET: test-refresh-secret
