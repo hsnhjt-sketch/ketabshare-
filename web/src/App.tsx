@@ -27,8 +27,9 @@ export default function App() {
     event.preventDefault(); setBusy(true); setMessage('');
     try {
       const data = await request('login', { username, password });
-      setSession(data); setPassword('');
+      setSession(data);
       if (data.mustChangePassword) setMessage('برای ادامه، ابتدا رمز عبور خود را تغییر دهید.');
+      else setPassword('');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'خطا در ورود'); }
     finally { setBusy(false); }
   }
