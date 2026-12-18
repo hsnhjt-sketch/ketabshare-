@@ -1,12 +1,15 @@
-import { Body, Controller, Get, Headers, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AllowPasswordChange } from './allow-password-change.decorator';
+import { AdminGuard } from './admin.guard';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { ProvisionUserDto } from './dto/provision-user.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
+
+type AuthenticatedRequest = Request & { user: { sub: string; role: string } };
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -20,10 +23,19 @@ export class AuthController {
   }
 
   @Post('provision')
-  @ApiHeader({ name: 'x-account-provisioning-key', required: true })
-  @ApiOperation({ summary: 'Create a user account with a manually assigned username and password' })
-  provision(@Body() dto: ProvisionUserDto, @Headers('x-account-provisioning-key') key?: string) {
-    return this.authService.provisionUser(dto, key);
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a member account (administrators only)' })
+  provision(@Req() req: AuthenticatedRequest, @Body() dto: ProvisionUserDto) {
+    return this.authService.provisionUser(dto, req.user.sub);
+  }
+
+  @Get('admin/users')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List the latest user accounts (administrators only)' })
+  listUsers() {
+    return this.authService.listUsers();
   }
 
   @Post('change-password')
@@ -31,7 +43,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   changePassword(
-    @Req() req: Request & { user: { sub: string } },
+    @Req() req: AuthenticatedRequest,
     @Body() dto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(req.user.sub, dto.currentPassword, dto.newPassword);
@@ -45,14 +57,14 @@ export class AuthController {
   @Post('logout')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  logout(@Req() req: Request & { user: { sub: string } }) {
+  logout(@Req() req: AuthenticatedRequest) {
     return this.authService.logout(req.user.sub);
   }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  me(@Req() req: Request & { user: { sub: string } }) {
+  me(@Req() req: AuthenticatedRequest) {
     return this.authService.getProfile(req.user.sub);
   }
 }

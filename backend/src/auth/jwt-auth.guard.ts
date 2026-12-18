@@ -22,7 +22,7 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request & { user?: { sub: string; tokenType: string } }>();
+    const request = context.switchToHttp().getRequest<Request & { user?: { sub: string; tokenType: string; role: string } }>();
     const [scheme, token] = (request.headers.authorization ?? '').split(' ');
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Access token is required');
     try {
@@ -32,7 +32,7 @@ export class JwtAuthGuard implements CanActivate {
       if (payload.tokenType !== 'access' || !payload.sub) throw new UnauthorizedException();
       const user = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { status: true, mustChangePassword: true },
+        select: { status: true, mustChangePassword: true, role: true },
       });
       if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException();
       const allowedDuringPasswordChange = this.reflector.getAllAndOverride<boolean>(
@@ -42,7 +42,7 @@ export class JwtAuthGuard implements CanActivate {
       if (user.mustChangePassword && !allowedDuringPasswordChange) {
         throw new ForbiddenException('You must change your initial password before continuing');
       }
-      request.user = payload;
+      request.user = { ...payload, role: user.role };
       return true;
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;

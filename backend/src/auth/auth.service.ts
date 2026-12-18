@@ -1,7 +1,6 @@
 import {
   ConflictException,
   Injectable,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -46,33 +45,52 @@ export class AuthService {
     const valid = await compare(password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid username or password');
     const tokens = await this.issueTokens(user.id, user.username);
-    return { ...tokens, mustChangePassword: user.mustChangePassword };
+    return { ...tokens, mustChangePassword: user.mustChangePassword, role: user.role, username: user.username, displayName: user.displayName };
   }
 
-  async provisionUser(dto: ProvisionUserDto, suppliedKey?: string) {
-    const expectedKey = this.config.get<string>('ACCOUNT_PROVISIONING_KEY');
-    if (!expectedKey || !suppliedKey) {
-      throw new ServiceUnavailableException('Account provisioning is not configured');
-    }
-    const expected = Buffer.from(expectedKey);
-    const supplied = Buffer.from(suppliedKey);
-    if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
-      throw new UnauthorizedException('Invalid provisioning credentials');
-    }
+  async provisionUser(dto: ProvisionUserDto, actorId: string) {
     const existing = await this.prisma.user.findUnique({ where: { username: dto.username } });
     if (existing) throw new ConflictException('Username already exists');
     const passwordHash = await hash(dto.initialPassword, 12);
-    const user = await this.prisma.user.create({
-      data: {
-        username: dto.username,
-        displayName: dto.displayName,
-        phone: dto.phone,
-        passwordHash,
-        mustChangePassword: true,
-      },
-      select: { id: true, username: true, displayName: true, mustChangePassword: true },
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          username: dto.username,
+          displayName: dto.displayName,
+          phone: dto.phone,
+          passwordHash,
+          mustChangePassword: true,
+          role: 'MEMBER',
+        },
+        select: { id: true, username: true, displayName: true, phone: true, mustChangePassword: true, role: true, createdAt: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          targetUserId: user.id,
+          action: 'USER_CREATED',
+          details: { username: user.username, role: user.role },
+        },
+      });
+      return { message: 'Account created. Deliver the initial password to the user securely.', user };
     });
-    return { message: 'Account created. Deliver the initial password to the user securely.', user };
+  }
+
+  async listUsers() {
+    return this.prisma.user.findMany({
+      take: 100,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        username: true,
+        displayName: true,
+        phone: true,
+        status: true,
+        role: true,
+        mustChangePassword: true,
+        createdAt: true,
+      },
+    });
   }
 
   async changePassword(userId: string, currentPassword: string, newPassword: string) {
@@ -114,7 +132,7 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, username: true, displayName: true, phone: true, status: true, mustChangePassword: true, createdAt: true },
+      select: { id: true, username: true, displayName: true, phone: true, status: true, role: true, mustChangePassword: true, createdAt: true },
     });
     if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException();
     return user;
