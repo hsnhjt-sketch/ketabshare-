@@ -1,11 +1,13 @@
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { join } from 'path';
 import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix(config.get<string>('API_PREFIX', 'api/v1'));
@@ -16,6 +18,10 @@ async function bootstrap(): Promise<void> {
       .filter(Boolean),
     credentials: true,
   });
+
+  // Serve the lightweight web client from backend/public.
+  app.useStaticAssets(join(process.cwd(), 'public'), { index: 'index.html' });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
