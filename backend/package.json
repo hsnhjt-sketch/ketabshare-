@@ -22,7 +22,8 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate:dev": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy"
+    "db:migrate:deploy": "prisma migrate deploy",
+    "admin:bootstrap": "node prisma/seed-admin.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
