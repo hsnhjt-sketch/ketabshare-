@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172554">
+  <title>کتاب‌اشتراک | ورود و مدیریت حساب</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="کتاب‌اشتراک">
+        <span class="brand-mark">ک</span>
+        <span><strong>کتاب‌اشتراک</strong><small>سامانه اشتراک کتاب</small></span>
+      </a>
+      <span class="environment">نسخه آزمایشی</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">KETABSHARE</p>
+      <h1>به جمع کتاب‌خوان‌ها خوش آمدید</h1>
+      <p>برای ادامه، وارد حساب کاربری خود شوید یا از بخش مدیریت، حساب جدید بسازید.</p>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="auth-view" class="panel-grid">
+      <article class="card">
+        <div class="card-heading"><span class="step">۱</span><div><h2>ورود به حساب</h2><p>با نام کاربری و رمز عبور</p></div></div>
+        <form id="login-form">
+          <label for="login-username">نام کاربری</label>
+          <input id="login-username" name="username" autocomplete="username" minlength="3" maxlength="32" required>
+          <label for="login-password">رمز عبور</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button type="submit">ورود</button>
+        </form>
+      </article>
+
+      <article class="card admin-card">
+        <div class="card-heading"><span class="step">۲</span><div><h2>ایجاد حساب کاربری</h2><p>برای مدیر یا مسئول مجاز راه‌اندازی</p></div></div>
+        <form id="provision-form">
+          <label for="provision-key">کلید ایجاد حساب</label>
+          <input id="provision-key" type="password" autocomplete="off" required>
+          <p class="hint">این کلید باید از مدیر فنی سامانه دریافت شود؛ آن را در مرورگر ذخیره نکنید.</p>
+          <label for="new-username">نام کاربری</label>
+          <input id="new-username" autocomplete="off" pattern="[A-Za-z0-9._-]{3,32}" minlength="3" maxlength="32" required>
+          <label for="new-display-name">نام نمایشی</label>
+          <input id="new-display-name" maxlength="100" required>
+          <label for="new-password">رمز اولیه (حداقل ۱۲ کاراکتر)</label>
+          <input id="new-password" type="password" autocomplete="new-password" minlength="12" required>
+          <label for="new-phone">شماره تلفن (اختیاری)</label>
+          <input id="new-phone" type="tel" autocomplete="off">
+          <button class="secondary" type="submit">ایجاد حساب</button>
+        </form>
+      </article>
+    </section>
+
+    <section id="account-view" class="card account-card" hidden>
+      <div class="card-heading"><span class="step">✓</span><div><h2>حساب کاربری</h2><p id="account-summary">وضعیت ورود</p></div></div>
+      <div class="account-actions">
+        <button id="profile-button" class="secondary" type="button">نمایش اطلاعات حساب</button>
+        <button id="logout-button" class="quiet" type="button">خروج</button>
+      </div>
+      <pre id="profile-output" class="profile-output" hidden></pre>
+      <form id="change-password-form" class="change-form" hidden>
+        <h3>تغییر رمز عبور</h3>
+        <p class="hint">برای امنیت حساب، رمز اولیه را تغییر دهید.</p>
+        <label for="current-password">رمز فعلی</label>
+        <input id="current-password" type="password" autocomplete="current-password" required>
+        <label for="next-password">رمز جدید (حداقل ۱۰ کاراکتر)</label>
+        <input id="next-password" type="password" autocomplete="new-password" minlength="10" required>
+        <button type="submit">ثبت رمز جدید</button>
+      </form>
+    </section>
+
+    <footer><span>کتاب‌اشتراک</span><span>ورود امن با نام کاربری و رمز عبور</span></footer>
+  </main>
+</body>
+</html>
